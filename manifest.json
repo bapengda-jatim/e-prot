@@ -1,0 +1,26 @@
+{
+  "name": "E-PROT BAPENGDA JATIM",
+  "short_name": "E-PROT JATIM",
+  "description": "Sistem Informasi Keprotokolan & Fasilitasi VVIP/VIP Pemerintah Provinsi Jawa Timur",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "./img/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./img/icon-192.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
