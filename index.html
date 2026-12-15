@@ -168,47 +168,54 @@
         <div class="w-full max-w-5xl bg-white rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 border border-white/10">
 
             <!-- Left Branding Panel -->
-            <div class="lg:col-span-5 bg-gradient-to-br from-navy via-navy-light to-slate-900 text-white p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+            <div class="lg:col-span-5 bg-gradient-to-br from-navy via-navy-light to-slate-900 text-white p-6 sm:p-8 lg:p-10 flex flex-col justify-between relative overflow-hidden">
                 <div class="absolute -top-20 -right-20 w-56 h-56 rounded-full bg-gold/10 blur-3xl pointer-events-none"></div>
                 <div class="absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-blue-500/10 blur-3xl pointer-events-none"></div>
 
                 <div class="relative z-10 space-y-6">
-                    <div class="flex items-center justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-black border border-white/20 flex items-center justify-center shadow-lg shrink-0 overflow-hidden">
-                                <img src="./img/logo-jatim.webp" onerror="if(window.__JATIM_LOGO_FALLBACK && !this.dataset.fb){this.dataset.fb=1;this.src=window.__JATIM_LOGO_FALLBACK;}" alt="Logo Pemprov Jawa Timur" class="w-full h-full object-cover scale-110">
-                            </div>
-                            <div>
-                                <h1 class="brand-app-name font-extrabold text-lg sm:text-xl tracking-tight leading-tight">E-PROT <span class="text-gold">BAPENGDA</span></h1>
-                                <p class="brand-instansi text-[11px] sm:text-xs text-slate-300 font-medium">Pemerintah Provinsi Jawa Timur</p>
-                            </div>
+                    <!-- Header Logo & Instansi -->
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-black border border-white/20 flex items-center justify-center shadow-lg shrink-0 overflow-hidden">
+                            <img src="./img/logo-jatim.webp" onerror="if(window.__JATIM_LOGO_FALLBACK && !this.dataset.fb){this.dataset.fb=1;this.src=window.__JATIM_LOGO_FALLBACK;}" alt="Logo Pemprov Jawa Timur" class="w-full h-full object-cover scale-110">
+                        </div>
+                        <div class="min-w-0">
+                            <h1 class="brand-app-name font-extrabold text-lg sm:text-xl tracking-tight leading-tight">
+                                E-PROT <span class="text-gold">BAPENGDA</span>
+                            </h1>
+                            <p class="brand-instansi text-xs text-slate-300 font-medium mt-0.5">
+                                Pemerintah Provinsi Jawa Timur
+                            </p>
                         </div>
                     </div>
 
-                    <div class="space-y-2.5 pt-2">
-                        <!--span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/10 text-[11px] font-semibold text-amber-200">
-                            <i class="fa-solid fa-bolt text-gold"></i> Sinergi Biro Adpim Provinsi Jawa Timur — Badan Penghubung Daerah Provinsi Jawa Timur
-                    </span -->
-                        <h2 class="brand-tagline text-xl sm:text-3xl font-extrabold leading-snug">
-                            Presisi di Lapangan, <span class="text-gold">Sinergi Tanpa Jeda</span>
+                    <!-- Tagline & Deskripsi Justify -->
+                    <div class="space-y-3.5 pt-2">
+                        <h2 class="brand-tagline text-2xl sm:text-[28px] font-extrabold leading-tight tracking-tight">
+                            Presisi di Lapangan,<br>
+                            <span class="text-gold">Sinergi Tanpa Jeda</span>
                         </h2>
-                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                            Platform terpadu fasilitasi keprotokolan VVIP/VIP real-time yang terhubung langsung dengan Biro Administrasi Pimpinan (Adpim) Sekretariat Daerah Provinsi Jawa Timur dengan Badan Penghubung Daerah Provinsi Jawa Timur di Jakarta. Melalui integrasi ini, seluruh alur informasi dan persiapan agenda kegiatan Gubernur, Wakil Gubernur, Sekretaris Daerah, maupun pejabat VVIP/VIP lainnya di wilayah Jabodetabek terkelola dalam satu ekosistem digital yang solid.
+                        <p class="text-xs sm:text-[13.5px] text-slate-300 leading-relaxed text-justify">
+                            Platform terpadu fasilitasi keprotokolan VVIP/VIP real-time yang menghubungkan secara langsung Biro Administrasi Pimpinan (Adpim) Sekretariat Daerah Provinsi Jawa Timur dengan Badan Penghubung Daerah Provinsi Jawa Timur di Jakarta. Melalui integrasi ini, seluruh alur informasi dan persiapan agenda kegiatan Gubernur, Wakil Gubernur, Sekretaris Daerah, maupun pejabat VVIP/VIP lainnya di wilayah Jabodetabek terkelola dalam satu ekosistem digital yang solid.
                         </p>
                     </div>
                 </div>
 
-                <div class="relative z-10 mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
-                    <span>Subbid HAL &amp; Keprotokolan</span>
-                    <span id="login-db-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">Sistem Siap</span>
+                <!-- Footer Branding -->
+                <div class="relative z-10 mt-8 pt-4 border-t border-white/10 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                    <span class="font-medium">Subbid HAL &amp; Keprotokolan</span>
+                    <span id="login-db-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold shrink-0">
+                        Sistem Siap
+                    </span>
                 </div>
             </div>
 
             <!-- Right Login Form Panel -->
-            <div class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center">
-                <div class="mb-5">
-                    <h3 class="text-xl sm:text-2xl font-extrabold text-navy">Masuk ke Portal E-PROT</h3>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">Gunakan akun dinas sesuai peran Anda untuk mengakses modul keprotokolan.</p>
+            <div class="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-center">
+                <div class="mb-6">
+                    <h3 class="text-xl sm:text-2xl font-extrabold text-navy tracking-tight">Masuk ke Portal E-PROT</h3>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed">
+                        Gunakan akun dinas sesuai peran Anda untuk mengakses modul keprotokolan.
+                    </p>
                 </div>
 
                 <!-- Environment / Maintenance Banner -->
@@ -246,62 +253,16 @@
                         </div>
                     </div>
 
-                    <button type="submit" class="w-full min-h-[48px] rounded-xl bg-navy hover:bg-navy-light active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-navy/20 transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-right-to-bracket text-gold"></i> Masuk ke Aplikasi
-                    </button>
-                </form>
-
-                <!-- Quick Demo Accounts (Controlled by Super Admin Production Hardening)
-                <div id="login-quick-demo-box" class="mt-5 pt-5 border-t border-slate-200">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-                        <i class="fa-solid fa-key mr-1 text-gold-amber"></i> Akses Cepat Demo (1-Klik Masuk)
-                    </p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <button type="button" onclick="quickLogin('superadmin@jatimprov.go.id')" class="sm:col-span-2 text-left p-3 min-h-[52px] rounded-xl border-2 border-rose-200 bg-gradient-to-r from-rose-50 via-white to-amber-50 hover:border-rose-400 active:scale-[0.99] transition group">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-xs font-extrabold text-navy group-hover:text-rose-700"><i class="fa-solid fa-crown text-gold-amber mr-1.5"></i>0. Super Admin (Administrator Sistem)</span>
-                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-600 text-white font-bold shrink-0">Full Access</span>
-                            </div>
-                            <p class="text-[11px] text-slate-600 mt-0.5 truncate">superadmin@jatimprov.go.id • superadmin2026</p>
-                        </button>
-
-                        <button type="button" onclick="quickLogin('adpim@jatimprov.go.id')" class="text-left p-2.5 min-h-[50px] rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 active:scale-[0.99] transition">
-                            <div class="flex items-center justify-between gap-1">
-                                <span class="text-xs font-bold text-navy">1. Admin Biro Adpim</span>
-                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-bold">Surabaya</span>
-                            </div>
-                            <p class="text-[10px] text-slate-500 mt-0.5 truncate">adpim@jatimprov.go.id</p>
-                        </button>
-
-                        <button type="button" onclick="quickLogin('katim@bapengda.jatimprov.go.id')" class="text-left p-2.5 min-h-[50px] rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/50 active:scale-[0.99] transition">
-                            <div class="flex items-center justify-between gap-1">
-                                <span class="text-xs font-bold text-navy">2. Dispositor / Katim</span>
-                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">Jakarta</span>
-                            </div>
-                            <p class="text-[10px] text-slate-500 mt-0.5 truncate">katim@bapengda.jatimprov.go.id</p>
-                        </button>
-
-                        <button type="button" onclick="quickLogin('tomy@bapengda.jatimprov.go.id')" class="text-left p-2.5 min-h-[50px] rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 active:scale-[0.99] transition">
-                            <div class="flex items-center justify-between gap-1">
-                                <span class="text-xs font-bold text-navy">3. Petugas Lapangan (Tomy)</span>
-                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">LO / VIP</span>
-                            </div>
-                            <p class="text-[10px] text-slate-500 mt-0.5 truncate">tomy / fahmi / andrian / youngki</p>
-                        </button>
-
-                        <button type="button" onclick="quickLogin('pimpinan@jatimprov.go.id')" class="text-left p-2.5 min-h-[50px] rounded-xl border border-slate-200 hover:border-purple-400 hover:bg-purple-50/50 active:scale-[0.99] transition">
-                            <div class="flex items-center justify-between gap-1">
-                                <span class="text-xs font-bold text-navy">4. Pimpinan Eksekutif</span>
-                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 font-bold">Monitor</span>
-                            </div>
-                            <p class="text-[10px] text-slate-500 mt-0.5 truncate">pimpinan@jatimprov.go.id</p>
+                    <div class="pt-1">
+                        <button type="submit" class="w-full min-h-[48px] rounded-xl bg-navy hover:bg-navy-light active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-navy/20 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-right-to-bracket text-gold"></i> Masuk ke Aplikasi
                         </button>
                     </div>
-            </div-->
+                </form>
             </div>
         </div>
     </section>
-
+    
     <!-- ==================== MAIN APPLICATION SHELL ==================== -->
     <div id="app-shell" class="hidden app-shell-height flex overflow-hidden bg-slate-100">
 
