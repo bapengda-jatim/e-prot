@@ -376,6 +376,7 @@
 
                 <!-- ==================== 1. DASHBOARD MONITORING ==================== -->
                 <section id="view-dashboard" class="view-section view-enter hidden space-y-5 sm:space-y-6">
+                    <div id="dash-overview-blocks" class="space-y-5 sm:space-y-6">
                     <!-- Quick Action Banner for Biro Adpim / Super Admin -->
                     <div id="dash-adpim-banner" class="hidden bg-gradient-to-r from-navy via-navy-light to-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="flex items-start sm:items-center gap-3">
@@ -497,6 +498,7 @@
                             </div>
                             <div id="dashboard-recent-logs" class="flex-1 space-y-2.5 overflow-y-auto max-h-60 pr-1"></div>
                         </div>
+                    </div>
                     </div>
 
                     <!-- Agenda List with Filter Pills & 4 View Modes (Kartu, Daftar, Kalender, Tabel) -->
@@ -705,13 +707,13 @@
                             <div class="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 mb-1.5">Moda Transportasi *</label>
-                                    <select id="inp-moda" required class="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base sm:text-sm focus:ring-2 focus:ring-navy outline-none">
+                                    <select id="inp-moda" onchange="handleModaChange(this)" required class="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base sm:text-sm focus:ring-2 focus:ring-navy outline-none">
                                         <option value="Pesawat">Pesawat Udara</option>
                                         <option value="Kereta Api">Kereta Api</option>
                                         <option value="Darat">Perjalanan Darat</option>
                                     </select>
                                 </div>
-                                <div>
+                                <div id="wrap-nomor-moda">
                                     <label class="block text-xs font-bold text-slate-700 mb-1.5">Nomor Penerbangan / Kereta *</label>
                                     <input type="text" id="inp-nomor-moda" required placeholder="Contoh: GA-309 / KA Argo Bromo Anggrek" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 py-2 text-base sm:text-sm focus:ring-2 focus:ring-navy outline-none">
                                 </div>
@@ -719,13 +721,13 @@
                                     <label class="block text-xs font-bold text-slate-700 mb-1.5">Jadwal Tiba (Tanggal &amp; Jam) *</label>
                                     <input type="datetime-local" id="inp-waktu-tiba" required class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 py-2 text-base sm:text-sm focus:ring-2 focus:ring-navy outline-none">
                                 </div>
-                                <div>
+                                <div id="wrap-titik-kedatangan">
                                     <label class="block text-xs font-bold text-slate-700 mb-1.5">Titik Kedatangan *</label>
                                     <select id="inp-titik" required class="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base sm:text-sm focus:ring-2 focus:ring-navy outline-none">
                                         <!-- Populated dynamically from appConfig.titikKedatangan -->
                                     </select>
                                 </div>
-                                <div class="sm:col-span-2 p-3.5 rounded-xl bg-slate-50 border border-dashed border-slate-300">
+                                <div id="wrap-upload-tiket" class="sm:col-span-2 p-3.5 rounded-xl bg-slate-50 border border-dashed border-slate-300">
                                     <label class="block text-xs font-bold text-navy mb-2"><i class="fa-solid fa-ticket text-gold-amber mr-1.5"></i>Upload Tiket / Boarding Pass (PDF / Gambar)</label>
                                     <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
                                         <input type="file" id="inp-tiket" accept=".pdf,image/*" onchange="handleTicketFileChange(this)" class="flex-1 text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-navy file:text-white hover:file:bg-navy-light">
@@ -1012,9 +1014,9 @@
                             </div>
 
                             <div class="pt-2 border-t border-slate-100 flex flex-wrap justify-between items-center gap-2">
-                                <span class="text-[11px] text-slate-500">Muat ulang data contoh awal untuk simulasi</span>
+                                <span class="text-[11px] text-slate-500">Kosongkan agenda &amp; kembalikan master armada/user awal</span>
                                 <button type="button" onclick="confirmResetDemoData()" class="min-h-[40px] px-4 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold transition">
-                                    <i class="fa-solid fa-rotate-right mr-1.5"></i>Reset Data Demo
+                                    <i class="fa-solid fa-rotate-right mr-1.5"></i>Reset Database Awal
                                 </button>
                             </div>
                         </div>
@@ -2088,7 +2090,7 @@
                         items: [
                             { view: 'dashboard', label: 'Dashboard & Agenda Harian', shortLabel: 'Dashboard', icon: 'fa-chart-line' },
                             { view: 'permohonan', label: 'Tambah Permohonan Agenda', shortLabel: 'Tambah', icon: 'fa-file-circle-plus' },
-                            { view: 'pelaporan', label: 'Laporan Fasilitasi PDF', shortLabel: 'Laporan', icon: 'fa-file-pdf' }
+                            { view: 'jadwal', label: 'Jadwal Agenda', shortLabel: 'Jadwal', icon: 'fa-calendar-days' }
                         ]
                     }
                 ]
@@ -2147,142 +2149,17 @@
         };
 
         const SEED_ARMADA = [
-            { id: 'arm-01', nama: 'Toyota Alphard VVIP 01', plat: 'B 1094 JTM', status: 'Bertugas' },
+            { id: 'arm-01', nama: 'Toyota Alphard VVIP 01', plat: 'B 1094 JTM', status: 'Siap' },
             { id: 'arm-02', nama: 'Hyundai Palisade VIP 02', plat: 'B 1128 JTM', status: 'Siap' },
             { id: 'arm-03', nama: 'Toyota Innova Zenix 03', plat: 'B 1402 JTM', status: 'Siap' },
             { id: 'arm-04', nama: 'Toyota HiAce Premio Rombongan', plat: 'B 7088 JTM', status: 'Siap' }
         ];
 
-        const SEED_AGENDAS = [
-            {
-                id: 'EPROT-2026-001',
-                prioritas: 'Urgent',
-                kategori: 'VVIP',
-                nama: 'Gubernur Provinsi Jawa Timur',
-                jabatan: 'Kepala Daerah Pemprov Jawa Timur',
-                rombongan: 6,
-                jenisPergerakan: 'Bandara / Stasiun',
-                moda: 'Pesawat',
-                nomorModa: 'GA-309 (SUB - CGK)',
-                waktuTiba: '2026-12-10T15:30',
-                titikKedatangan: 'Bandara Soetta T3',
-                hotel: 'Hotel Borobudur / Rapat Koordinasi Kemendagri',
-                rangkaianAgenda: [
-                    { waktu: '16:30', kegiatan: 'Rapat Koordinasi Pengendalian Inflasi Daerah', lokasi: 'Kementerian Dalam Negeri RI' },
-                    { waktu: '19:30', kegiatan: 'Jamuan Makan Malam & Koordinasi Pimpinan', lokasi: 'Hotel Borobudur Jakarta' }
-                ],
-                fasilitas: ['Mobil Jabatan/VVIP', 'Pengawalan (Patwal)', 'Ruang Transit VIP', 'Baggage Handling'],
-                lo: 'Tomy',
-                operatorLapangan: 'Andrian',
-                armadaId: 'arm-01',
-                armadaNama: 'Toyota Alphard VVIP 01 (B 1094 JTM)',
-                driver: 'Andrian',
-                status: 'Standby',
-                catatan: 'Koordinasi ruang VIP T3 sudah dikonfirmasi, bagasi 4 koper.',
-                checklist: { bbm: true, kebersihan: true, mesin: true, pakaian: true },
-                timeline: [
-                    { time: '10:15 WIB', status: 'Permohonan Masuk', operator: 'Biro Adpim', note: 'Disposisi urgent Rakor Kemendagri' },
-                    { time: '10:20 WIB', status: 'Terdisposisi', operator: 'Katim BAPENGDA', note: 'LO Tomy & Armada Alphard B 1094 JTM ditugaskan' },
-                    { time: '14:10 WIB', status: 'Standby', operator: 'Tomy', note: 'Tim sudah posisi di Gate VIP Terminal 3 Soetta' }
-                ],
-                dokumentasi: [],
-                createdAt: Date.now() - 7200000
-            },
-            {
-                id: 'EPROT-2026-002',
-                prioritas: 'Reguler',
-                kategori: 'VIP',
-                nama: 'Sekretaris Daerah Provinsi Jawa Timur',
-                jabatan: 'SETDA Provinsi Jawa Timur',
-                rombongan: 4,
-                jenisPergerakan: 'Kantor / Instansi',
-                moda: 'Kereta Api',
-                nomorModa: 'KA Argo Bromo Anggrek (GMR)',
-                waktuTiba: '2026-12-10T17:15',
-                titikKedatangan: 'Stasiun Gambir',
-                hotel: 'Hotel Arya Duta Menteng / Kantor Penghubung',
-                rangkaianAgenda: [
-                    { waktu: '09:00', kegiatan: 'Konsultasi Dana Transfer Daerah', lokasi: 'Kementerian Keuangan RI' },
-                    { waktu: '13:30', kegiatan: 'Rapat Sinkronisasi Program Strategis', lokasi: 'Bappenas RI' },
-                    { waktu: '16:00', kegiatan: 'Kembali menuju Stasiun Gambir', lokasi: 'Stasiun Gambir' }
-                ],
-                fasilitas: ['Mobil Jabatan/VVIP', 'Ruang Transit VIP', 'Akomodasi Hotel'],
-                lo: '',
-                operatorLapangan: '',
-                armadaId: '',
-                armadaNama: '',
-                driver: '',
-                status: 'Permohonan Masuk',
-                catatan: 'Mohon penjemputan pintu Selatan Stasiun Gambir.',
-                checklist: { bbm: false, kebersihan: false, mesin: false, pakaian: false },
-                timeline: [
-                    { time: '13:05 WIB', status: 'Permohonan Masuk', operator: 'Biro Adpim', note: 'Permohonan kunjungan kerja Kemenkeu RI' }
-                ],
-                dokumentasi: [],
-                createdAt: Date.now() - 3600000
-            },
-            {
-                id: 'EPROT-2026-003',
-                prioritas: 'Reguler',
-                kategori: 'VIP',
-                nama: 'Asisten Perekonomian & Pembangunan',
-                jabatan: 'SETDA Provinsi Jawa Timur',
-                rombongan: 3,
-                jenisPergerakan: 'Langsung Lokasi Kegiatan',
-                moda: 'Pesawat',
-                nomorModa: 'ID-6581 (SUB - HLP)',
-                waktuTiba: '2026-12-10T09:40',
-                titikKedatangan: 'Bandara Halim (HLP)',
-                hotel: 'Kementerian Investasi / BKPM',
-                rangkaianAgenda: [
-                    { waktu: '10:30', kegiatan: 'Audiensi Fasilitasi Penanaman Modal Jawa Timur', lokasi: 'Kementerian Investasi / BKPM' }
-                ],
-                fasilitas: ['Mobil Jabatan/VVIP', 'Kunjungan Kerja/Audiensi'],
-                lo: 'Fahmi',
-                operatorLapangan: 'Youngki',
-                armadaId: 'arm-02',
-                armadaNama: 'Hyundai Palisade VIP 02 (B 1128 JTM)',
-                driver: 'Youngki',
-                status: 'Selesai',
-                catatan: 'Seluruh agenda berjalan lancar dan tepat waktu.',
-                checklist: { bbm: true, kebersihan: true, mesin: true, pakaian: true },
-                timeline: [
-                    { time: '07:45 WIB', status: 'Standby', operator: 'Fahmi', note: 'Tiba di Halim VIP Lounge' },
-                    { time: '09:42 WIB', status: 'Landing', operator: 'Fahmi', note: 'Pesawat mendarat tepat waktu' },
-                    { time: '10:05 WIB', status: 'OTW', operator: 'Youngki', note: 'Menuju Kementerian Investasi' },
-                    { time: '12:30 WIB', status: 'Selesai', operator: 'Fahmi', note: 'Kegiatan selesai, rombongan aman di hotel' }
-                ],
-                dokumentasi: [],
-                createdAt: Date.now() - 18000000
-            }
-        ];
+        const SEED_AGENDAS = [];
 
-        const SEED_CHATS = [
-            {
-                id: 'chat-1',
-                agendaId: 'EPROT-2026-001',
-                sender: 'Admin Biro Adpim',
-                role: 'adpim',
-                text: 'Mohon update posisi armada untuk GA-309, estimasi landing on-time 15:30 WIB.',
-                time: '14:05 WIB',
-                createdAt: Date.now() - 3000000
-            },
-            {
-                id: 'chat-2',
-                agendaId: 'EPROT-2026-001',
-                sender: 'Tomy (Lapangan)',
-                role: 'operator',
-                text: 'Siap, saya dan Andrian sudah standby di jalur VIP Terminal 3. Alphard B 1094 JTM siap.',
-                time: '14:12 WIB',
-                createdAt: Date.now() - 2400000
-            }
-        ];
+        const SEED_CHATS = [];
 
-        const SEED_LOGS = [
-            { id: 'log-1', text: 'Biro Adpim mengirim permohonan baru: Sekretaris Daerah Provinsi Jawa Timur', type: 'warning', time: '13:05 WIB', createdAt: Date.now() - 3600000 },
-            { id: 'log-2', text: 'Tomy memperbarui status EPROT-2026-001 menjadi Standby (Bandara Soetta T3)', type: 'info', time: '14:10 WIB', createdAt: Date.now() - 2000000 },
-            { id: 'log-3', text: 'Fahmi menyelesaikan agenda EPROT-2026-003 (Asisten Perekonomian)', type: 'success', time: '12:30 WIB', createdAt: Date.now() - 5000000 }
-        ];
+        const SEED_LOGS = [];
 
         // ==========================================
         // 4. APPLICATION STATE, STORAGE & FIREBASE LAYER
@@ -2548,12 +2425,9 @@
         async function ensureInitialSeed() {
             if (!currentUser) return;
             try {
-                const agendasSnap = await fbMods.getDocs(getColRef('agendas'));
-                if (agendasSnap.empty) {
-                    for (const a of SEED_AGENDAS) await fbMods.setDoc(getDocRef('agendas', a.id), a);
+                const armadaSnap = await fbMods.getDocs(getColRef('armada'));
+                if (armadaSnap.empty) {
                     for (const m of SEED_ARMADA) await fbMods.setDoc(getDocRef('armada', m.id), m);
-                    for (const c of SEED_CHATS) await fbMods.setDoc(getDocRef('chats', c.id), c);
-                    for (const l of SEED_LOGS) await fbMods.setDoc(getDocRef('logs', l.id), l);
                 }
                 const usersSnap = await fbMods.getDocs(getColRef('users'));
                 if (usersSnap.empty) {
@@ -2562,6 +2436,29 @@
                 const appCfgSnap = await fbMods.getDoc(getDocRef('settings', 'appConfig'));
                 if (!appCfgSnap.exists()) {
                     await fbMods.setDoc(getDocRef('settings', 'appConfig'), DEFAULT_APP_CONFIG);
+                }
+                // Hapus satu kali data agenda demo lama apabila sempat tersimpan di Firestore
+                const demoPurgedSnap = await fbMods.getDoc(getDocRef('settings', 'demoPurged'));
+                if (!demoPurgedSnap.exists()) {
+                    const demoAgendaIds = ['EPROT-2026-001', 'EPROT-2026-002', 'EPROT-2026-003'];
+                    const demoChatIds = ['chat-1', 'chat-2'];
+                    const demoLogIds = ['log-1', 'log-2', 'log-3'];
+                    for (const id of demoAgendaIds) {
+                        try { await fbMods.deleteDoc(getDocRef('agendas', id)); } catch {}
+                    }
+                    for (const id of demoChatIds) {
+                        try { await fbMods.deleteDoc(getDocRef('chats', id)); } catch {}
+                    }
+                    for (const id of demoLogIds) {
+                        try { await fbMods.deleteDoc(getDocRef('logs', id)); } catch {}
+                    }
+                    try {
+                        const arm1Snap = await fbMods.getDoc(getDocRef('armada', 'arm-01'));
+                        if (arm1Snap.exists() && arm1Snap.data()?.status === 'Bertugas') {
+                            await fbMods.setDoc(getDocRef('armada', 'arm-01'), { status: 'Siap' }, { merge: true });
+                        }
+                    } catch {}
+                    await fbMods.setDoc(getDocRef('settings', 'demoPurged'), { purgedAt: Date.now() });
                 }
             } catch (err) {
                 console.warn('Gagal seed awal Firestore:', err);
@@ -2954,9 +2851,15 @@
             }
 
             state.currentView = view;
+            const resolvedSection = view === 'jadwal' ? 'dashboard' : view;
             document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
-            const target = document.getElementById(`view-${view}`);
+            const target = document.getElementById(`view-${resolvedSection}`);
             if (target) target.classList.remove('hidden');
+
+            const overviewBlocks = document.getElementById('dash-overview-blocks');
+            if (overviewBlocks) {
+                overviewBlocks.classList.toggle('hidden', view === 'jadwal');
+            }
 
             document.querySelectorAll('.sidebar-nav-btn').forEach(btn => {
                 const active = btn.dataset.nav === view;
@@ -2975,6 +2878,7 @@
             const titles = {
                 superadmin: ['Konfigurasi Super Admin', 'Setup identitas aplikasi, master data user, referensi & kontrol database'],
                 dashboard: ['Dashboard Monitoring', 'Pemantauan pergerakan VVIP/VIP & kesiapan armada secara real-time'],
+                jadwal: ['Jadwal Agenda', 'Daftar Agenda Kunjungan VVIP/VIP — Kartu, Daftar, Kalender & Tabel'],
                 permohonan: ['Input Permohonan', 'Biro Adpim SETDA Jatim — jadwal kunjungan, moda & dokumen'],
                 penugasan: ['Verifikasi & Disposisi', 'Penunjukan LO/Driver, armada & penerbitan Surat Tugas Digital'],
                 operasional: ['Operasional Lapangan', 'One-Click Update, Live Flight Tracker, Checklist & Koordinasi Tim'],
@@ -3105,6 +3009,9 @@
             const sesiList = Array.isArray(a.rangkaianAgenda) ? a.rangkaianAgenda : [];
             if (sesiList.length > 0) {
                 return sesiList.map(s => `${s.waktu ? s.waktu + ' — ' : ''}${s.kegiatan}`).join(' • ');
+            }
+            if (a.moda === 'Darat') {
+                return `Perjalanan Darat → ${a.hotel || ''}`;
             }
             return `${a.moda || ''} ${a.nomorModa || ''} • ${a.titikKedatangan || ''} → ${a.hotel || ''}`;
         }
@@ -3399,11 +3306,11 @@
                                     <p class="text-[10px] font-mono text-slate-400">${escapeHtml(a.id)}</p>
                                     <h4 class="font-extrabold text-navy text-sm sm:text-base leading-snug line-clamp-1">${escapeHtml(a.nama)}</h4>
                                     <p class="text-xs text-slate-500 mt-1">
-                                        <i class="fa-solid ${a.moda === 'Kereta Api' ? 'fa-train' : 'fa-plane'} text-gold-amber mr-1"></i>
-                                        <strong>${escapeHtml(a.nomorModa)}</strong> • ${formatDateTime(a.waktuTiba)}
+                                        <i class="fa-solid ${a.moda === 'Kereta Api' ? 'fa-train' : a.moda === 'Darat' ? 'fa-car-side' : 'fa-plane'} text-gold-amber mr-1"></i>
+                                        <strong>${escapeHtml(a.moda === 'Darat' ? 'Perjalanan Darat' : (a.nomorModa || a.moda))}</strong> • ${formatDateTime(a.waktuTiba)}
                                     </p>
                                     <p class="text-xs text-slate-500 mt-0.5 truncate">
-                                        <i class="fa-solid fa-location-dot text-slate-400 mr-1"></i>${escapeHtml(a.titikKedatangan)} &rarr; <span class="font-medium text-slate-700">${escapeHtml(a.hotel)}</span>
+                                        <i class="fa-solid fa-location-dot text-slate-400 mr-1"></i>${a.moda === 'Darat' || !a.titikKedatangan ? `<span class="font-medium text-slate-700">${escapeHtml(a.hotel)}</span>` : `${escapeHtml(a.titikKedatangan)} &rarr; <span class="font-medium text-slate-700">${escapeHtml(a.hotel)}</span>`}
                                     </p>
                                 </div>
                                 <div class="flex items-center justify-between text-[11px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80">
@@ -3494,7 +3401,7 @@
                                                 <div class="mt-1"><span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusColor(a.status)}">${escapeHtml(a.status)}</span></div>
                                             </td>
                                             <td class="py-3.5 px-4 font-bold text-navy leading-relaxed">${escapeHtml(getAgendaActivityText(a))}</td>
-                                            <td class="py-3.5 px-4 text-slate-500 leading-relaxed">${escapeHtml(a.titikKedatangan || '-')} &rarr; ${escapeHtml(a.hotel || '-')}</td>
+                                            <td class="py-3.5 px-4 text-slate-500 leading-relaxed">${a.moda === 'Darat' || !a.titikKedatangan ? escapeHtml(a.hotel || '-') : `${escapeHtml(a.titikKedatangan)} &rarr; ${escapeHtml(a.hotel || '-')}`}</td>
                                             <td class="py-3.5 px-4 whitespace-nowrap text-right">${renderAgendaActionButtons(a, canEditAgenda)}</td>
                                         </tr>
                                     `;
@@ -3623,6 +3530,11 @@
                 : ['Tomy', 'Fahmi', 'Andrian', 'Youngki'];
             dispoOperatorNames = operatorNames;
 
+            if (state.agendas.length === 0) {
+                container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">Belum ada agenda permohonan yang perlu diverifikasi atau didisposisi.</div>`;
+                return;
+            }
+
             container.innerHTML = state.agendas.map(a => {
                 const isPending = a.status === 'Permohonan Masuk' || a.status === 'Menunggu Verifikasi';
                 const sessions = getAgendaSessionsForDispo(a);
@@ -3638,7 +3550,7 @@
                                     ${a.prioritas === 'Urgent' ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700">URGENT</span>` : ''}
                                     <h4 class="font-bold text-navy text-sm">${escapeHtml(a.nama)}</h4>
                                 </div>
-                                <p class="text-xs text-slate-500 mt-1">${escapeHtml(a.nomorModa)} • Tiba: ${formatDateTime(a.waktuTiba)} di ${escapeHtml(a.titikKedatangan)}</p>
+                                <p class="text-xs text-slate-500 mt-1">${escapeHtml(a.moda === 'Darat' ? 'Perjalanan Darat' : (a.nomorModa || a.moda))} • Tiba: ${formatDateTime(a.waktuTiba)}${a.moda !== 'Darat' && a.titikKedatangan ? ` di ${escapeHtml(a.titikKedatangan)}` : ''}</p>
                             </div>
                             <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${getStatusColor(a.status)}">${escapeHtml(a.status)}</span>
                         </div>
@@ -3863,6 +3775,11 @@
             const listEl = document.getElementById('pelaporan-list');
             if (!listEl) return;
 
+            if (state.agendas.length === 0) {
+                listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Belum ada data agenda untuk pelaporan.</div>`;
+                return;
+            }
+
             listEl.innerHTML = state.agendas.map(a => {
                 const docs = Array.isArray(a.dokumentasi) ? a.dokumentasi : [];
                 return `
@@ -4023,6 +3940,23 @@
             }
         };
 
+        window.handleModaChange = function(sel) {
+            const val = sel?.value || document.getElementById('inp-moda')?.value || 'Pesawat';
+            const isDarat = val === 'Darat';
+            const wrapNomor = document.getElementById('wrap-nomor-moda');
+            const wrapTitik = document.getElementById('wrap-titik-kedatangan');
+            const wrapTiket = document.getElementById('wrap-upload-tiket');
+            const inpNomor = document.getElementById('inp-nomor-moda');
+            const inpTitik = document.getElementById('inp-titik');
+
+            if (wrapNomor) wrapNomor.classList.toggle('hidden', isDarat);
+            if (wrapTitik) wrapTitik.classList.toggle('hidden', isDarat);
+            if (wrapTiket) wrapTiket.classList.toggle('hidden', isDarat);
+
+            if (inpNomor) inpNomor.required = !isDarat;
+            if (inpTitik) inpTitik.required = !isDarat;
+        };
+
         window.handleTicketFileChange = async function(input) {
             const btn = document.getElementById('btn-view-tiket');
             const hint = document.getElementById('tiket-file-hint');
@@ -4116,6 +4050,7 @@
             if (btnViewTiket) btnViewTiket.disabled = true;
             const tiketHint = document.getElementById('tiket-file-hint');
             if (tiketHint) tiketHint.textContent = 'Format yang didukung: PDF, JPG, PNG. Klik View Tiket untuk pratinjau sebelum mengirim.';
+            window.handleModaChange(document.getElementById('inp-moda'));
             const editIdInp = document.getElementById('inp-edit-agenda-id');
             if (editIdInp) editIdInp.value = '';
             document.getElementById('permohonan-edit-banner')?.classList.add('hidden');
@@ -4188,7 +4123,8 @@
             document.getElementById('inp-jenis-pergerakan').value = a.jenisPergerakan || classifyAgendaMovement(a);
             document.getElementById('inp-hotel').value = a.hotel || '';
             document.getElementById('inp-moda').value = a.moda || 'Pesawat';
-            document.getElementById('inp-nomor-moda').value = a.nomorModa || '';
+            window.handleModaChange(document.getElementById('inp-moda'));
+            document.getElementById('inp-nomor-moda').value = (a.moda === 'Darat' && a.nomorModa === 'Perjalanan Darat') ? '' : (a.nomorModa || '');
             document.getElementById('inp-waktu-tiba').value = a.waktuTiba || '';
             const titikEl = document.getElementById('inp-titik');
             if (titikEl && a.titikKedatangan) titikEl.value = a.titikKedatangan;
@@ -4236,9 +4172,11 @@
             try {
                 const editId = document.getElementById('inp-edit-agenda-id')?.value.trim() || '';
                 const existing = editId ? state.agendas.find(x => x.id === editId) : null;
+                const modaVal = document.getElementById('inp-moda').value;
+                const isDarat = modaVal === 'Darat';
                 const tiketInput = document.getElementById('inp-tiket');
-                let tiketData = existing?.tiket || null;
-                if (tiketInput?.files?.[0]) {
+                let tiketData = isDarat ? null : (existing?.tiket || null);
+                if (!isDarat && tiketInput?.files?.[0]) {
                     const tf = tiketInput.files[0];
                     const tUrl = pendingTicketPreview?.dataUrl || await readFileAsDataUrl(tf);
                     tiketData = {
@@ -4268,10 +4206,10 @@
                     jabatan: document.getElementById('inp-jabatan').value.trim(),
                     rombongan: parseInt(document.getElementById('inp-rombongan').value, 10) || 1,
                     jenisPergerakan: document.getElementById('inp-jenis-pergerakan').value,
-                    moda: document.getElementById('inp-moda').value,
-                    nomorModa: document.getElementById('inp-nomor-moda').value.trim(),
+                    moda: modaVal,
+                    nomorModa: isDarat ? 'Perjalanan Darat' : document.getElementById('inp-nomor-moda').value.trim(),
                     waktuTiba: document.getElementById('inp-waktu-tiba').value,
-                    titikKedatangan: document.getElementById('inp-titik').value,
+                    titikKedatangan: isDarat ? '-' : document.getElementById('inp-titik').value,
                     hotel: document.getElementById('inp-hotel').value.trim(),
                     rangkaianAgenda,
                     fasilitas,
@@ -4314,7 +4252,7 @@
                     callGasWebhook('sync_agenda', mapAgendaToGasPayload(agenda));
                 }
 
-                if (tiketInput?.files?.[0] && tiketData && state.gwsConfig.gasUrl) {
+                if (!isDarat && tiketInput?.files?.[0] && tiketData && state.gwsConfig.gasUrl) {
                     callGasWebhook('upload_file', {
                         agendaId: id,
                         kategori: 'Tiket / Boarding Pass',
@@ -6034,10 +5972,10 @@
         window.executeResetDemoData = async function() {
             const defCfg = JSON.parse(JSON.stringify(DEFAULT_APP_CONFIG));
             const defUsers = JSON.parse(JSON.stringify(SEED_USERS));
-            const defAgendas = JSON.parse(JSON.stringify(SEED_AGENDAS));
+            const defAgendas = [];
             const defArmada = JSON.parse(JSON.stringify(SEED_ARMADA));
-            const defChats = JSON.parse(JSON.stringify(SEED_CHATS));
-            const defLogs = JSON.parse(JSON.stringify(SEED_LOGS));
+            const defChats = [];
+            const defLogs = [];
 
             if (isFirestoreLive && currentUser && fbMods) {
                 await clearFirestoreCollection('users');
@@ -6046,10 +5984,7 @@
                 await clearFirestoreCollection('chats');
                 await clearFirestoreCollection('logs');
                 for (const u of defUsers) await fbMods.setDoc(getDocRef('users', u.id), u);
-                for (const a of defAgendas) await fbMods.setDoc(getDocRef('agendas', a.id), a);
                 for (const m of defArmada) await fbMods.setDoc(getDocRef('armada', m.id), m);
-                for (const c of defChats) await fbMods.setDoc(getDocRef('chats', c.id), c);
-                for (const l of defLogs) await fbMods.setDoc(getDocRef('logs', l.id), l);
                 await fbMods.setDoc(getDocRef('settings', 'appConfig'), defCfg);
             } else {
                 state.appConfig = defCfg;
@@ -6065,7 +6000,7 @@
             applyAppConfigToUI();
             populateAppSetupInputs();
             renderAll();
-            showToast('Database berhasil direset ke kondisi awal.', 'success');
+            showToast('Database berhasil direset (agenda demo dikosongkan).', 'success');
         };
 
         // --- TAB 6: AUDIT TRAIL & LOG KEAMANAN ---
@@ -6137,6 +6072,7 @@
         }, 30000);
 
         window.addAgendaItemRow();
+        window.handleModaChange(document.getElementById('inp-moda'));
         initPwaCapabilities();
         initFirebase();
     </script>
