@@ -187,7 +187,7 @@
 
                     <div class="space-y-2.5 pt-2">
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/10 text-[11px] font-semibold text-amber-200">
-                            <i class="fa-solid fa-bolt text-gold"></i> Sinergi Biro Adpim Prov Jatim — Bapengda Prov Jatim
+                            <i class="fa-solid fa-bolt text-gold"></i> Sinergi Biro Adpim Surabaya — BAPENGDA Jakarta
                         </span>
                         <h2 class="brand-tagline text-xl sm:text-3xl font-extrabold leading-snug">
                             Presisi di Lapangan, <span class="text-gold">Sinergi Tanpa Jeda</span>
@@ -3212,6 +3212,9 @@
                         <button type="button" onclick="editPermohonanAgenda('${a.id}')" class="min-h-[34px] px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-[11px] font-bold transition flex items-center gap-1">
                             <i class="fa-solid fa-pen-to-square"></i> Edit
                         </button>
+                        <button type="button" onclick="hapusAgendaBatal('${a.id}')" class="min-h-[34px] px-2.5 py-1 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition flex items-center gap-1">
+                            <i class="fa-solid fa-trash-can"></i> Hapus
+                        </button>
                     ` : ''}
                     <button type="button" onclick="openAgendaDetailModal('${a.id}')" class="min-h-[34px] px-3 py-1 rounded-lg bg-navy hover:bg-navy-light text-white text-[11px] font-bold transition flex items-center gap-1">
                         <i class="fa-solid fa-circle-info text-gold"></i> Detail
@@ -3555,6 +3558,100 @@
             `;
         };
 
+        // ===== Penugasan per Sesi Agenda (Katim) =====
+        let dispoOperatorNames = [];
+        const DISPO_SELECT_CLS = 'w-full min-h-[38px] text-base sm:text-xs rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white outline-none focus:ring-2 focus:ring-navy';
+
+        function getAgendaSessionsForDispo(a) {
+            const sesi = Array.isArray(a.rangkaianAgenda) && a.rangkaianAgenda.length > 0
+                ? a.rangkaianAgenda
+                : [{ waktu: '', kegiatan: 'Agenda Kunjungan', lokasi: a.hotel || '' }];
+            const saved = Array.isArray(a.penugasanSesi) ? a.penugasanSesi : [];
+            return sesi.map((s, i) => {
+                const match = saved.find(p => p.kegiatan === s.kegiatan && (p.waktu || '') === (s.waktu || '')) || saved[i] || {};
+                const legacyArm = (i === 0 && !saved.length && a.armadaId)
+                    ? [{ armadaId: a.armadaId, driver: a.driver || '' }]
+                    : [];
+                const legacyOps = (i === 0 && !saved.length && a.operatorLapangan) ? [a.operatorLapangan] : [];
+                return {
+                    ...s,
+                    petugas: Array.isArray(match.petugas) && match.petugas.length ? match.petugas : legacyOps,
+                    armadaList: Array.isArray(match.armadaList) && match.armadaList.length ? match.armadaList : legacyArm
+                };
+            });
+        }
+
+        function buildDispoOperatorRow(selected = '') {
+            return `
+                <div class="dispo-op-row flex items-center gap-1.5">
+                    <select class="dispo-op-select ${DISPO_SELECT_CLS}">
+                        <option value="">-- Pilih Petugas --</option>
+                        ${dispoOperatorNames.map(nm => `<option value="${escapeHtml(nm)}" ${selected === nm ? 'selected' : ''}>${escapeHtml(nm)}</option>`).join('')}
+                    </select>
+                    <button type="button" onclick="removeDispoRow(this, '.dispo-op-row')" aria-label="Hapus petugas" class="w-9 h-9 shrink-0 rounded-lg text-rose-600 hover:bg-rose-100 flex items-center justify-center transition"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            `;
+        }
+
+        function buildDispoArmadaRow(armadaId = '', driver = '') {
+            return `
+                <div class="dispo-arm-row grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] items-center gap-1.5">
+                    <select class="dispo-arm-select ${DISPO_SELECT_CLS}">
+                        <option value="">-- Pilih Armada --</option>
+                        ${state.armada.map(m => `<option value="${m.id}" ${armadaId === m.id ? 'selected' : ''}>${escapeHtml(m.nama)} (${escapeHtml(m.plat)})${m.status === 'Servis' ? ' • Servis' : ''}</option>`).join('')}
+                    </select>
+                    <input type="text" class="dispo-drv-input ${DISPO_SELECT_CLS}" value="${escapeHtml(driver)}" placeholder="Nama Driver">
+                    <button type="button" onclick="removeDispoRow(this, '.dispo-arm-row')" aria-label="Hapus armada" class="w-9 h-9 shrink-0 rounded-lg text-rose-600 hover:bg-rose-100 flex items-center justify-center transition justify-self-end"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            `;
+        }
+
+        window.addDispoOperatorRow = function(containerId) {
+            const el = document.getElementById(containerId);
+            if (el) el.insertAdjacentHTML('beforeend', buildDispoOperatorRow());
+        };
+
+        window.addDispoArmadaRow = function(containerId) {
+            const el = document.getElementById(containerId);
+            if (el) el.insertAdjacentHTML('beforeend', buildDispoArmadaRow());
+        };
+
+        window.removeDispoRow = function(btn, selector) {
+            btn.closest(selector)?.remove();
+        };
+
+        window.hapusAgendaBatal = async function(agendaId) {
+            const a = state.agendas.find(x => x.id === agendaId);
+            if (!a) return;
+            if (!(state.currentRole === 'adpim' || state.currentRole === 'superadmin')) {
+                showToast('Hanya Biro Adpim / Super Admin yang dapat menghapus agenda.', 'warning');
+                return;
+            }
+            const ok = window.confirm(`Hapus jadwal agenda "${a.nama}" (${a.id}) karena acara dibatalkan?\n\nTindakan ini tidak dapat dibatalkan.`);
+            if (!ok) return;
+            const alasan = (window.prompt('Alasan pembatalan (opsional):', 'Acara dibatalkan') || 'Acara dibatalkan').trim();
+            try {
+                const armIds = new Set();
+                if (a.armadaId) armIds.add(a.armadaId);
+                (a.penugasanSesi || []).forEach(p => (p.armadaList || []).forEach(x => x.armadaId && armIds.add(x.armadaId)));
+                const stillUsed = new Set();
+                state.agendas.filter(x => x.id !== agendaId && x.status !== 'Selesai').forEach(x => {
+                    if (x.armadaId) stillUsed.add(x.armadaId);
+                    (x.penugasanSesi || []).forEach(p => (p.armadaList || []).forEach(m => m.armadaId && stillUsed.add(m.armadaId)));
+                });
+                await deleteItem('agendas', agendaId);
+                for (const id of armIds) {
+                    if (!stillUsed.has(id) && state.armada.some(m => m.id === id)) {
+                        await saveItem('armada', id, { status: 'Siap' });
+                    }
+                }
+                await addLog(`Agenda ${agendaId} (${a.nama}) dihapus oleh ${state.loggedInUser?.name || 'Biro Adpim'} — ${alasan}`, 'warning');
+                showToast(`Agenda ${a.nama} berhasil dihapus.`, 'success');
+            } catch (err) {
+                showToast('Gagal menghapus agenda: ' + err.message, 'error');
+            }
+        };
+
         function renderPenugasan() {
             const strip = document.getElementById('armada-strip');
             if (strip) {
@@ -3576,9 +3673,14 @@
             const operatorNames = activeOperators.length > 0
                 ? activeOperators.map(u => u.operatorName || u.name)
                 : ['Tomy', 'Fahmi', 'Andrian', 'Youngki'];
+            dispoOperatorNames = operatorNames;
 
             container.innerHTML = state.agendas.map(a => {
                 const isPending = a.status === 'Permohonan Masuk' || a.status === 'Menunggu Verifikasi';
+                const sessions = getAgendaSessionsForDispo(a);
+                const loKedatangan = a.loKedatangan || a.lo || '';
+                const loKepulangan = a.loKepulangan || '';
+                const loOptions = (sel) => operatorNames.map(nm => `<option value="${escapeHtml(nm)}" ${sel === nm ? 'selected' : ''}>${escapeHtml(nm)}</option>`).join('');
                 return `
                     <div class="bg-white rounded-2xl border ${isPending ? 'border-amber-300 ring-1 ring-amber-200' : 'border-slate-200'} shadow-sm p-4 sm:p-5">
                         <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
@@ -3593,32 +3695,62 @@
                             <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${getStatusColor(a.status)}">${escapeHtml(a.status)}</span>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 mb-3">
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">LO / Transit VIP</label>
-                                <select id="sel-lo-${a.id}" class="w-full min-h-[40px] text-base sm:text-xs rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
-                                    <option value="">-- Pilih LO --</option>
-                                    ${operatorNames.map(nm => `<option value="${escapeHtml(nm)}" ${a.lo === nm ? 'selected' : ''}>${escapeHtml(nm)}</option>`).join('')}
-                                </select>
+                        <!-- LO / Transit VIP: hanya Kedatangan & Kepulangan -->
+                        <div class="p-3.5 rounded-xl border border-blue-200 bg-blue-50/50 mb-3">
+                            <p class="text-[11px] font-extrabold uppercase tracking-wide text-blue-800 mb-2"><i class="fa-solid fa-plane-circle-check mr-1.5"></i>LO / Transit VIP (Hanya Kedatangan &amp; Kepulangan)</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">LO Kedatangan *</label>
+                                    <select id="sel-lo-dtg-${a.id}" class="${DISPO_SELECT_CLS}">
+                                        <option value="">-- Pilih LO --</option>
+                                        ${loOptions(loKedatangan)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">LO Kepulangan</label>
+                                    <select id="sel-lo-plg-${a.id}" class="${DISPO_SELECT_CLS}">
+                                        <option value="">-- Pilih LO --</option>
+                                        ${loOptions(loKepulangan)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Jadwal Kepulangan</label>
+                                    <input type="datetime-local" id="inp-plg-${a.id}" value="${escapeHtml(a.waktuKepulangan || '')}" class="${DISPO_SELECT_CLS}">
+                                </div>
                             </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Operator Lapangan</label>
-                                <select id="sel-op-${a.id}" class="w-full min-h-[40px] text-base sm:text-xs rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
-                                    <option value="">-- Pilih Operator --</option>
-                                    ${operatorNames.map(nm => `<option value="${escapeHtml(nm)}" ${a.operatorLapangan === nm ? 'selected' : ''}>${escapeHtml(nm)}</option>`).join('')}
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Armada Dinas</label>
-                                <select id="sel-arm-${a.id}" class="w-full min-h-[40px] text-base sm:text-xs rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
-                                    <option value="">-- Pilih Armada --</option>
-                                    ${state.armada.map(m => `<option value="${m.id}" ${a.armadaId === m.id ? 'selected' : ''}>${escapeHtml(m.nama)} (${escapeHtml(m.plat)})</option>`).join('')}
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Driver</label>
-                                <input type="text" id="inp-drv-${a.id}" value="${escapeHtml(a.driver || '')}" placeholder="Nama Driver" class="w-full min-h-[40px] text-base sm:text-xs rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
-                            </div>
+                        </div>
+
+                        <!-- Penugasan per Sesi Agenda Harian -->
+                        <div class="space-y-2.5 mb-3">
+                            <p class="text-[11px] font-extrabold uppercase tracking-wide text-navy"><i class="fa-solid fa-calendar-days text-gold-amber mr-1.5"></i>Penugasan per Agenda Harian (${sessions.length} sesi)</p>
+                            ${sessions.map((s, i) => {
+                                const opsId = `dispo-ops-${a.id}-${i}`;
+                                const armId = `dispo-arm-${a.id}-${i}`;
+                                const opsRows = (s.petugas.length ? s.petugas : ['']).map(p => buildDispoOperatorRow(p)).join('');
+                                const armRows = (s.armadaList.length ? s.armadaList : [{}]).map(x => buildDispoArmadaRow(x.armadaId || '', x.driver || '')).join('');
+                                return `
+                                    <div class="dispo-sesi-block p-3.5 rounded-xl border border-slate-200 bg-slate-50" data-agenda-id="${a.id}" data-sesi-index="${i}">
+                                        <div class="flex flex-wrap items-center gap-2 mb-2.5">
+                                            <span class="px-2 py-0.5 rounded-md bg-navy text-gold text-[10px] font-extrabold">Agenda #${i + 1}</span>
+                                            ${s.waktu ? `<span class="text-[11px] font-mono font-bold text-slate-600">${escapeHtml(s.waktu)} WIB</span>` : ''}
+                                            <span class="text-xs font-bold text-navy">${escapeHtml(s.kegiatan || '-')}</span>
+                                            ${s.lokasi ? `<span class="text-[11px] text-slate-500"><i class="fa-solid fa-location-dot mr-0.5"></i>${escapeHtml(s.lokasi)}</span>` : ''}
+                                        </div>
+                                        <div class="grid grid-cols-1 lg:grid-cols-5 gap-3">
+                                            <div class="lg:col-span-2 space-y-1.5">
+                                                <label class="block text-[10px] font-bold text-slate-500 uppercase">Petugas / Operator Lapangan</label>
+                                                <div id="${opsId}" class="space-y-1.5">${opsRows}</div>
+                                                <button type="button" onclick="addDispoOperatorRow('${opsId}')" class="px-2.5 py-1 rounded-lg border border-dashed border-navy/40 text-navy hover:bg-white text-[11px] font-bold transition"><i class="fa-solid fa-user-plus mr-1"></i>Tambah Petugas</button>
+                                            </div>
+                                            <div class="lg:col-span-3 space-y-1.5">
+                                                <label class="block text-[10px] font-bold text-slate-500 uppercase">Armada &amp; Driver</label>
+                                                <div id="${armId}" class="space-y-1.5">${armRows}</div>
+                                                <button type="button" onclick="addDispoArmadaRow('${armId}')" class="px-2.5 py-1 rounded-lg border border-dashed border-navy/40 text-navy hover:bg-white text-[11px] font-bold transition"><i class="fa-solid fa-car-side mr-1"></i>Tambah Armada &amp; Driver</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
                         </div>
 
                         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -4284,33 +4416,67 @@
             const a = state.agendas.find(x => x.id === agendaId);
             if (!a) return;
 
-            const lo = document.getElementById(`sel-lo-${agendaId}`)?.value || '';
-            const op = document.getElementById(`sel-op-${agendaId}`)?.value || '';
-            const armId = document.getElementById(`sel-arm-${agendaId}`)?.value || '';
-            const driver = document.getElementById(`inp-drv-${agendaId}`)?.value.trim() || op;
+            const loKedatangan = document.getElementById(`sel-lo-dtg-${agendaId}`)?.value || '';
+            const loKepulangan = document.getElementById(`sel-lo-plg-${agendaId}`)?.value || '';
+            const waktuKepulangan = document.getElementById(`inp-plg-${agendaId}`)?.value || '';
 
-            if (!lo) {
-                showToast('Pilih minimal Liaison Officer (LO) sebelum menyimpan disposisi.', 'warning');
+            if (!loKedatangan) {
+                showToast('Pilih LO Kedatangan sebelum menyimpan disposisi.', 'warning');
                 return;
             }
 
-            const armObj = state.armada.find(m => m.id === armId);
-            const armadaNama = armObj ? `${armObj.nama} (${armObj.plat})` : '-';
+            const baseSessions = getAgendaSessionsForDispo(a);
+            const penugasanSesi = baseSessions.map((s, i) => {
+                const block = document.querySelector(`.dispo-sesi-block[data-agenda-id="${agendaId}"][data-sesi-index="${i}"]`);
+                const petugas = block
+                    ? [...new Set(Array.from(block.querySelectorAll('.dispo-op-select')).map(el => el.value).filter(Boolean))]
+                    : s.petugas;
+                const armadaList = block
+                    ? Array.from(block.querySelectorAll('.dispo-arm-row')).map(row => {
+                        const armadaId = row.querySelector('.dispo-arm-select')?.value || '';
+                        const driver = row.querySelector('.dispo-drv-input')?.value.trim() || '';
+                        const m = state.armada.find(x => x.id === armadaId);
+                        return { armadaId, armadaNama: m ? `${m.nama} (${m.plat})` : '', driver };
+                    }).filter(x => x.armadaId || x.driver)
+                    : s.armadaList;
+                return { sesiIndex: i, waktu: s.waktu || '', kegiatan: s.kegiatan || '', lokasi: s.lokasi || '', petugas, armadaList };
+            });
+
+            const allOps = [...new Set(penugasanSesi.flatMap(p => p.petugas))];
+            const allArm = penugasanSesi.flatMap(p => p.armadaList).filter(x => x.armadaId);
+            const uniqArmIds = [...new Set(allArm.map(x => x.armadaId))];
+            const armadaNama = uniqArmIds.length
+                ? uniqArmIds.map(id => allArm.find(x => x.armadaId === id)?.armadaNama).filter(Boolean).join(', ')
+                : '-';
+            const driver = [...new Set(penugasanSesi.flatMap(p => p.armadaList).map(x => x.driver).filter(Boolean))].join(', ');
             const nextStatus = a.status === 'Permohonan Masuk' || a.status === 'Menunggu Verifikasi' ? 'Terdisposisi' : a.status;
 
             const timeline = [...(a.timeline || []), {
                 time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB',
                 status: nextStatus,
                 operator: state.loggedInUser?.name || 'Dispositor',
-                note: `Disposisi ke LO ${lo}, Driver ${driver || '-'}, Armada ${armadaNama}`
+                note: `Disposisi: LO Datang ${loKedatangan}${loKepulangan ? ', LO Pulang ' + loKepulangan : ''} • ${penugasanSesi.length} sesi • ${allOps.length} petugas • ${uniqArmIds.length} armada`
             }];
 
-            const updated = { ...a, lo, operatorLapangan: op, armadaId: armId, armadaNama, driver, status: nextStatus, timeline };
+            const updated = {
+                ...a,
+                lo: loKedatangan,
+                loKedatangan,
+                loKepulangan,
+                waktuKepulangan,
+                penugasanSesi,
+                operatorLapangan: allOps.join(', '),
+                armadaId: uniqArmIds[0] || '',
+                armadaNama,
+                driver,
+                status: nextStatus,
+                timeline
+            };
             await saveItem('agendas', agendaId, updated);
-            if (armObj) {
-                await saveItem('armada', armObj.id, { status: 'Bertugas' });
+            for (const id of uniqArmIds) {
+                await saveItem('armada', id, { status: 'Bertugas' });
             }
-            await addLog(`Disposisi ${agendaId}: LO ${lo} & Armada ${armadaNama}`, 'info');
+            await addLog(`Disposisi ${agendaId}: LO ${loKedatangan}/${loKepulangan || '-'} • ${allOps.length} petugas • Armada ${armadaNama}`, 'info');
 
             if (state.gwsConfig.gasUrl && state.gwsConfig.autoSync) {
                 callGasWebhook('sync_agenda', mapAgendaToGasPayload(updated));
@@ -4523,12 +4689,14 @@
             `).join('');
 
             const sesiList = Array.isArray(a.rangkaianAgenda) ? a.rangkaianAgenda : [];
-            const sesiRows = sesiList.map((s, idx) => `
-                <tr class="border-b border-slate-200">
+            const dispoSesi = getAgendaSessionsForDispo(a);
+            const sesiRows = dispoSesi.map((s, idx) => `
+                <tr class="border-b border-slate-200 align-top">
                     <td class="py-1.5 px-2 text-center text-[11px]">${idx + 1}</td>
                     <td class="py-1.5 px-2 font-mono text-[11px]">${escapeHtml(s.waktu || '-')}</td>
-                    <td class="py-1.5 px-2 font-bold text-[11px]">${escapeHtml(s.kegiatan)}</td>
-                    <td class="py-1.5 px-2 text-[11px]">${escapeHtml(s.lokasi || '-')}</td>
+                    <td class="py-1.5 px-2 text-[11px]"><strong>${escapeHtml(s.kegiatan)}</strong><br><span class="text-slate-500">${escapeHtml(s.lokasi || '-')}</span></td>
+                    <td class="py-1.5 px-2 text-[11px]">${escapeHtml(s.petugas.join(', ') || '-')}</td>
+                    <td class="py-1.5 px-2 text-[11px]">${s.armadaList.length ? s.armadaList.map(x => `${escapeHtml(x.armadaNama || state.armada.find(m => m.id === x.armadaId)?.nama || '-')} — ${escapeHtml(x.driver || '-')}`).join('<br>') : '-'}</td>
                 </tr>
             `).join('');
 
@@ -4551,18 +4719,19 @@
                         <tr class="border-b border-slate-200"><td class="p-2 bg-slate-50 font-bold">Pimpinan / Tamu</td><td class="p-2 font-bold">${escapeHtml(a.nama)} (${escapeHtml(a.jabatan)})</td></tr>
                         <tr class="border-b border-slate-200"><td class="p-2 bg-slate-50 font-bold">Moda &amp; Jadwal</td><td class="p-2">${escapeHtml(a.moda)} ${escapeHtml(a.nomorModa)} — Tiba ${formatDateTime(a.waktuTiba)}</td></tr>
                         <tr class="border-b border-slate-200"><td class="p-2 bg-slate-50 font-bold">Titik &amp; Tujuan</td><td class="p-2">${escapeHtml(a.titikKedatangan)} &rarr; ${escapeHtml(a.hotel)}</td></tr>
-                        <tr class="border-b border-slate-200"><td class="p-2 bg-slate-50 font-bold">Personel Bertugas</td><td class="p-2">LO: ${escapeHtml(a.lo || '-')} | Driver/Op: ${escapeHtml(a.driver || '-')}</td></tr>
+                        <tr class="border-b border-slate-200"><td class="p-2 bg-slate-50 font-bold">LO / Transit VIP</td><td class="p-2">Kedatangan: <strong>${escapeHtml(a.loKedatangan || a.lo || '-')}</strong> | Kepulangan: <strong>${escapeHtml(a.loKepulangan || '-')}</strong>${a.waktuKepulangan ? ` (${formatDateTime(a.waktuKepulangan)})` : ''}</td></tr>
+                        <tr class="border-b border-slate-200"><td class="p-2 bg-slate-50 font-bold">Petugas &amp; Driver</td><td class="p-2">Petugas: ${escapeHtml(a.operatorLapangan || '-')} | Driver: ${escapeHtml(a.driver || '-')}</td></tr>
                         <tr class="border-b border-slate-200"><td class="p-2 bg-slate-50 font-bold">Unit Armada</td><td class="p-2">${escapeHtml(a.armadaNama || '-')}</td></tr>
                         <tr class="border-b border-slate-200"><td class="p-2 bg-slate-50 font-bold">Fasilitasi</td><td class="p-2">${escapeHtml((a.fasilitas || []).join(', ') || '-')}</td></tr>
                         <tr><td class="p-2 bg-slate-50 font-bold">Status Terkini</td><td class="p-2 font-bold">${escapeHtml(a.status)}</td></tr>
                     </table>
 
-                    ${sesiList.length > 0 ? `
+                    ${dispoSesi.length > 0 ? `
                         <div class="space-y-2">
-                            <h4 class="text-xs font-extrabold uppercase text-navy">Rangkaian Jadwal Agenda Kegiatan Harian</h4>
+                            <h4 class="text-xs font-extrabold uppercase text-navy">Rangkaian Agenda Harian &amp; Penugasan Personel</h4>
                             <table class="w-full text-left border border-slate-300">
                                 <thead class="bg-slate-100 text-navy text-[11px]">
-                                    <tr><th class="py-1.5 px-2 w-10 text-center">No</th><th class="py-1.5 px-2 w-24">Jam</th><th class="py-1.5 px-2">Agenda / Kegiatan</th><th class="py-1.5 px-2">Lokasi</th></tr>
+                                    <tr><th class="py-1.5 px-2 w-10 text-center">No</th><th class="py-1.5 px-2 w-16">Jam</th><th class="py-1.5 px-2">Agenda / Lokasi</th><th class="py-1.5 px-2">Petugas Lapangan</th><th class="py-1.5 px-2">Armada — Driver</th></tr>
                                 </thead>
                                 <tbody>${sesiRows}</tbody>
                             </table>
@@ -4735,14 +4904,18 @@
                         </h4>
                         ${sesiList.length > 0 ? `
                             <div class="space-y-2">
-                                ${sesiList.map((s, idx) => `
-                                    <div class="p-3 rounded-xl border border-slate-200 bg-white flex items-start justify-between gap-3">
+                                ${getAgendaSessionsForDispo(a).map((s, idx) => `
+                                    <div class="p-3 rounded-xl border border-slate-200 bg-white space-y-2">
                                         <div class="flex items-start gap-2.5 min-w-0">
                                             <span class="px-2 py-0.5 rounded-md bg-navy text-gold font-mono text-[10px] font-extrabold shrink-0">#${idx + 1} ${escapeHtml(s.waktu || '--:--')}</span>
                                             <div class="min-w-0">
                                                 <p class="font-bold text-navy text-xs">${escapeHtml(s.kegiatan)}</p>
                                                 <p class="text-[11px] text-slate-500 mt-0.5"><i class="fa-solid fa-location-dot text-slate-400 mr-1"></i>${escapeHtml(s.lokasi || a.hotel)}</p>
                                             </div>
+                                        </div>
+                                        <div class="flex flex-wrap gap-1.5 text-[10px]">
+                                            ${s.petugas.map(p => `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold"><i class="fa-solid fa-user mr-0.5"></i>${escapeHtml(p)}</span>`).join('') || '<span class="text-slate-400">Petugas belum ditunjuk</span>'}
+                                            ${s.armadaList.map(x => `<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold"><i class="fa-solid fa-car-side mr-0.5"></i>${escapeHtml(x.armadaNama || state.armada.find(m => m.id === x.armadaId)?.nama || 'Armada')} • ${escapeHtml(x.driver || '-')}</span>`).join('')}
                                         </div>
                                     </div>
                                 `).join('')}
